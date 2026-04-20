@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - ShortURL Pro{% endblock %}
+
+{% block body %}
+<div x-data="{ sidebarOpen: true }" class="flex h-screen bg-gray-100">
+    
+    <!-- Admin Sidebar -->
+    <aside :class="sidebarOpen ? 'w-64' : 'w-20'" class="bg-gradient-to-b from-red-900 to-gray-900 text-white transition-all duration-300 shadow-2xl">
+        <div class="p-4">
+            <!-- Logo & Toggle -->
+            <div class="flex items-center justify-between mb-8">
+                <div x-show="sidebarOpen" class="flex items-center space-x-2">
+                    <i class="fas fa-user-shield text-2xl text-red-400"></i>
+                    <span class="text-xl font-bold">Admin Panel</span>
+                </div>
+                <button @click="sidebarOpen = !sidebarOpen" class="p-2 rounded-lg hover:bg-red-800">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            
+            <!-- Admin Info -->
+            <div x-show="sidebarOpen" class="bg-red-800/50 rounded-xl p-4 mb-6 border-2 border-red-600">
+                <div class="flex items-center space-x-3">
+                    <div class="w-12 h-12 bg-gradient-to-r from-red-500 to-orange-500 rounded-full flex items-center justify-center text-white font-bold text-lg">
+                        <i class="fas fa-crown"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold">{{ current_user.username }}</p>
+                        <p class="text-sm text-red-300">Administrator</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Navigation Menu -->
+            
+            <!-- Navigation Menu -->
+<nav class="space-y-2">
+    <a href="{{ url_for('admin_dashboard') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl bg-red-600 text-white">
+        <i class="fas fa-tachometer-alt text-xl w-6"></i>
+        <span x-show="sidebarOpen" class="font-medium">Overview</span>
+    </a>
+    
+    <a href="{{ url_for('admin_users') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-800">
+        <i class="fas fa-users text-xl w-6"></i>
+        <span x-show="sidebarOpen" class="font-medium">Users Management</span>
+    </a>
+    
+    <a href="{{ url_for('admin_all_links') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-800">
+        <i class="fas fa-link text-xl w-6"></i>
+        <span x-show="sidebarOpen" class="font-medium">All Links</span>
+    </a>
+    
+    <a href="{{ url_for('admin_analytics') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-800">
+        <i class="fas fa-chart-bar text-xl w-6"></i>
+        <span x-show="sidebarOpen" class="font-medium">Analytics</span>
+    </a>
+    
+    <a href="{{ url_for('admin_settings') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-800">
+        <i class="fas fa-cogs text-xl w-6"></i>
+        <span x-show="sidebarOpen" class="font-medium">System Settings</span>
+    </a>
+    
+    <hr class="border-red-800 my-4">
+    
+    <a href="{{ url_for('dashboard') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-gray-700">
+        <i class="fas fa-home text-xl w-6"></i>
+        <span x-show="sidebarOpen" class="font-medium">User Dashboard</span>
+    </a>
+    
+    <a href="{{ url_for('logout') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-600">
+        <i class="fas fa-sign-out-alt text-xl w-6"></i>
+        <span x-show="sidebarOpen" class="font-medium">Logout</span>
+    </a>
+</nav>    
+                
+        </div>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto">
+        <!-- Top Bar -->
+        <header class="bg-white shadow-sm sticky top-0 z-30">
+            <div class="px-6 py-4 flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900 flex items-center">
+                        <i class="fas fa-user-shield text-red-600 mr-3"></i>
+                        Admin Dashboard
+                    </h1>
+                    <p class="text-gray-600">System Overview & Management</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="bg-green-100 text-green-800 px-4 py-2 rounded-full font-semibold flex items-center">
+                        <i class="fas fa-circle text-xs mr-2 animate-pulse"></i>
+                        System Online
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <!-- Content -->
+        <div class="p-6 space-y-6">
+            
+            <!-- Stats Cards -->
+            <div class="grid md:grid-cols-4 gap-6">
+                <!-- Total Users -->
+                <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl shadow-lg p-6 text-white transform hover:scale-105 transition-transform">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                            <i class="fas fa-users text-3xl"></i>
+                        </div>
+                        <span class="text-sm bg-white/20 px-3 py-1 rounded-full">
+                            <i class="fas fa-arrow-up mr-1"></i>12%
+                        </span>
+                    </div>
+                    <h3 class="text-4xl font-bold mb-2">{{ total_users }}</h3>
+                    <p class="text-white/90">Total Users</p>
+                </div>
+
+                <!-- Total Domains -->
+                <div class="bg-gradient-to-br from-cyan-500 to-blue-600 rounded-2xl shadow-lg p-6 text-white">
+                    <div class="flex items-center justify-between mb-4">
+                       <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                           <i class="fas fa-globe text-3xl"></i>
+                              </div>
+                             </div>
+                                <h3 class="text-4xl font-bold mb-2">{{ total_domains }}</h3>
+                                 <p class="text-white/90">Custom Domains</p>
+                                    </div>
+                
+                <!-- Total URLs -->
+                <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl shadow-lg p-6 text-white transform hover:scale-105 transition-transform">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                            <i class="fas fa-link text-3xl"></i>
+                        </div>
+                        <span class="text-sm bg-white/20 px-3 py-1 rounded-full">
+                            <i class="fas fa-arrow-up mr-1"></i>34%
+                        </span>
+                    </div>
+                    <h3 class="text-4xl font-bold mb-2">{{ total_urls }}</h3>
+                    <p class="text-white/90">Total URLs</p>
+                </div>
+                
+                <!-- Total Clicks -->
+                <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl shadow-lg p-6 text-white transform hover:scale-105 transition-transform">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                            <i class="fas fa-mouse-pointer text-3xl"></i>
+                        </div>
+                        <span class="text-sm bg-white/20 px-3 py-1 rounded-full">
+                            <i class="fas fa-arrow-up mr-1"></i>56%
+                        </span>
+                    </div>
+                    <h3 class="text-4xl font-bold mb-2">{{ total_clicks }}</h3>
+                    <p class="text-white/90">Total Clicks</p>
+                </div>
+                
+                <!-- Avg Clicks -->
+                <div class="bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl shadow-lg p-6 text-white transform hover:scale-105 transition-transform">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                            <i class="fas fa-chart-line text-3xl"></i>
+                        </div>
+                        <span class="text-sm bg-white/20 px-3 py-1 rounded-full">
+                            <i class="fas fa-arrow-up mr-1"></i>18%
+                        </span>
+                    </div>
+                    <h3 class="text-4xl font-bold mb-2">
+                        {% if total_urls > 0 %}{{ (total_clicks / total_urls)|round|int }}{% else %}0{% endif %}
+                    </h3>
+                    <p class="text-white/90">Avg Clicks/URL</p>
+                </div>
+            </div>
+            
+            <!-- Two Column Layout -->
+            <div class="grid md:grid-cols-2 gap-6">
+                
+                <!-- Top Users -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center">
+                        <i class="fas fa-trophy text-yellow-500 mr-3"></i>
+                        Top Users by Clicks
+                    </h2>
+                    
+                    <div class="space-y-4">
+                        {% for user_data, clicks in top_users %}
+                        <div class="flex items-center justify-between p-4 rounded-xl hover:bg-gray-50 border border-gray-100">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-12 h-12 bg-gradient-to-r from-primary to-secondary rounded-full flex items-center justify-center text-white font-bold">
+                                    {{ user_data.username[0].upper() }}
+                                </div>
+                                <div>
+                                    <p class="font-bold text-gray-900">{{ user_data.username }}</p>
+                                    <p class="text-sm text-gray-600">{{ user_data.email }}</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-2xl font-bold text-primary">{{ clicks }}</p>
+                                <p class="text-xs text-gray-500">total clicks</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <!-- Recent Users -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center">
+                        <i class="fas fa-user-clock text-blue-500 mr-3"></i>
+                        Recent Registrations
+                    </h2>
+                    
+                    <div class="space-y-3">
+                        {% for user in recent_users[:5] %}
+                        <div class="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-sm">
+                                    {{ user.username[0].upper() }}
+                                </div>
+                                <div>
+                                    <p class="font-semibold text-gray-900">{{ user.username }}</p>
+                                    <p class="text-xs text-gray-500">{{ user.created_at.strftime('%b %d, %Y') }}</p>
+                                </div>
+                            </div>
+                            {% if user.is_admin %}
+                            <span class="bg-red-100 text-red-600 px-3 py-1 rounded-full text-xs font-bold">
+                                <i class="fas fa-crown mr-1"></i>Admin
+                            </span>
+                            {% else %}
+                            <span class="bg-green-100 text-green-600 px-3 py-1 rounded-full text-xs font-bold">
+                                <i class="fas fa-check mr-1"></i>Active
+                            </span>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <a href="{{ url_for('admin_users') }}" class="mt-4 block text-center text-primary hover:text-secondary font-semibold">
+                        View All Users <i class="fas fa-arrow-right ml-1"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Recent URLs -->
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center">
+                    <i class="fas fa-link text-green-500 mr-3"></i>
+                    Recent Short URLs
+                </h2>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50 border-b border-gray-200">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Short Code</th>
+                                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Original URL</th>
+                                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Owner</th>
+                                <th class="px-6 py-4 text-center text-xs font-semibold text-gray-600 uppercase">Clicks</th>
+                                <th class="px-6 py-4 text-center text-xs font-semibold text-gray-600 uppercase">Created</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            {% for url in recent_urls %}
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4">
+                                    <a href="{{ request.host_url }}{{ url.short_code }}" 
+                                       target="_blank"
+                                       class="text-primary font-bold hover:underline">
+                                        {{ url.short_code }}
+                                    </a>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <p class="text-gray-900 truncate max-w-md">{{ url.original_url }}</p>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <p class="font-semibold text-gray-900">{{ url.owner.username }}</p>
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full font-bold">
+                                        {{ url.clicks }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-center text-sm text-gray-600">
+                                    {{ url.created_at.strftime('%b %d, %Y') }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+        </div>
+    </main>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+Flask==3.0.0
+Flask-SQLAlchemy==3.0.5
+Flask-WTF==1.2.1
+Flask-Login==0.6.3
+email-validator==2.1.0
+qrcode==7.4.2
+Pillow==10.2.0
+requests==2.31.0
+dnspython==2.4.2

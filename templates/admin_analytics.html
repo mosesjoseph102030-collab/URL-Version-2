@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - Admin Panel{% endblock %}
+
+{% block body %}
+<div x-data="{ sidebarOpen: true }" class="flex h-screen bg-gray-100">
+    
+    <!-- Admin Sidebar -->
+    <aside :class="sidebarOpen ? 'w-64' : 'w-20'" class="bg-gradient-to-b from-red-900 to-gray-900 text-white transition-all duration-300 shadow-2xl">
+        <div class="p-4">
+            <!-- Logo & Toggle -->
+            <div class="flex items-center justify-between mb-8">
+                <div x-show="sidebarOpen" class="flex items-center space-x-2">
+                    <i class="fas fa-user-shield text-2xl text-red-400"></i>
+                    <span class="text-xl font-bold">Admin Panel</span>
+                </div>
+                <button @click="sidebarOpen = !sidebarOpen" class="p-2 rounded-lg hover:bg-red-800">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            
+            <!-- Admin Info -->
+            <div x-show="sidebarOpen" class="bg-red-800/50 rounded-xl p-4 mb-6 border-2 border-red-600">
+                <div class="flex items-center space-x-3">
+                    <div class="w-12 h-12 bg-gradient-to-r from-red-500 to-orange-500 rounded-full flex items-center justify-center text-white font-bold text-lg">
+                        <i class="fas fa-crown"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold">{{ current_user.username }}</p>
+                        <p class="text-sm text-red-300">Administrator</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Navigation Menu -->
+            <nav class="space-y-2">
+                <a href="{{ url_for('admin_dashboard') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-800">
+                    <i class="fas fa-tachometer-alt text-xl w-6"></i>
+                    <span x-show="sidebarOpen" class="font-medium">Overview</span>
+                </a>
+                
+                <a href="{{ url_for('admin_users') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-800">
+                    <i class="fas fa-users text-xl w-6"></i>
+                    <span x-show="sidebarOpen" class="font-medium">Users Management</span>
+                </a>
+                
+                <a href="{{ url_for('admin_all_links') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-800">
+                    <i class="fas fa-link text-xl w-6"></i>
+                    <span x-show="sidebarOpen" class="font-medium">All Links</span>
+                </a>
+                
+                <a href="{{ url_for('admin_analytics') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl bg-red-600 text-white">
+                    <i class="fas fa-chart-bar text-xl w-6"></i>
+                    <span x-show="sidebarOpen" class="font-medium">Analytics</span>
+                </a>
+                
+                <a href="{{ url_for('admin_settings') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-800">
+                    <i class="fas fa-cogs text-xl w-6"></i>
+                    <span x-show="sidebarOpen" class="font-medium">System Settings</span>
+                </a>
+                
+                <hr class="border-red-800 my-4">
+                
+                <a href="{{ url_for('dashboard') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-gray-700">
+                    <i class="fas fa-home text-xl w-6"></i>
+                    <span x-show="sidebarOpen" class="font-medium">User Dashboard</span>
+                </a>
+                
+                <a href="{{ url_for('logout') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-600">
+                    <i class="fas fa-sign-out-alt text-xl w-6"></i>
+                    <span x-show="sidebarOpen" class="font-medium">Logout</span>
+                </a>
+            </nav>
+        </div>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto">
+        <!-- Top Bar -->
+        <header class="bg-white shadow-sm sticky top-0 z-30">
+            <div class="px-6 py-4">
+                <h1 class="text-2xl font-bold text-gray-900 flex items-center">
+                    <i class="fas fa-chart-bar text-red-600 mr-3"></i>
+                    Platform Analytics
+                </h1>
+                <p class="text-gray-600">Detailed insights and performance metrics</p>
+            </div>
+        </header>
+        
+        <!-- Content -->
+        <div class="p-6 space-y-6">
+            
+            <!-- Overall Stats -->
+            <div class="grid md:grid-cols-4 gap-6">
+                <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl shadow-lg p-6 text-white">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                            <i class="fas fa-users text-3xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-4xl font-bold mb-2">{{ total_users }}</h3>
+                    <p class="text-white/90 mb-1">Total Users</p>
+                    <p class="text-sm text-white/70">+{{ new_users_week }} this week</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl shadow-lg p-6 text-white">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                            <i class="fas fa-link text-3xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-4xl font-bold mb-2">{{ total_urls }}</h3>
+                    <p class="text-white/90 mb-1">Total URLs</p>
+                    <p class="text-sm text-white/70">+{{ new_urls_week }} this week</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl shadow-lg p-6 text-white">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                            <i class="fas fa-mouse-pointer text-3xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-4xl font-bold mb-2">{{ total_clicks }}</h3>
+                    <p class="text-white/90 mb-1">Total Clicks</p>
+                    <p class="text-sm text-white/70">+{{ clicks_this_week }} this week</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl shadow-lg p-6 text-white">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                            <i class="fas fa-chart-line text-3xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-4xl font-bold mb-2">
+                        {% if total_urls > 0 %}{{ (total_clicks / total_urls)|round|int }}{% else %}0{% endif %}
+                    </h3>
+                    <p class="text-white/90 mb-1">Avg Clicks/URL</p>
+                    <p class="text-sm text-white/70">Platform average</p>
+                </div>
+            </div>
+            
+            <!-- Two Column Layout -->
+            <div class="grid md:grid-cols-2 gap-6">
+                
+                <!-- Top 10 Most Clicked URLs -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center">
+                        <i class="fas fa-fire text-orange-500 mr-3"></i>
+                        Top 10 Most Clicked URLs
+                    </h2>
+                    
+                    <div class="space-y-3">
+                        {% for url in top_urls %}
+                        <div class="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 border border-gray-100">
+                            <div class="flex-1">
+                                <a href="{{ request.host_url }}{{ url.short_code }}" 
+                                   target="_blank"
+                                   class="text-primary font-semibold hover:underline">
+                                    {{ url.short_code }}
+                                </a>
+                                <p class="text-xs text-gray-500 truncate">{{ url.original_url }}</p>
+                            </div>
+                            <div class="text-right ml-4">
+                                <p class="text-2xl font-bold text-orange-600">{{ url.clicks }}</p>
+                                <p class="text-xs text-gray-500">clicks</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <!-- Most Active Users -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center">
+                        <i class="fas fa-trophy text-yellow-500 mr-3"></i>
+                        Most Active Users
+                    </h2>
+                    
+                    <div class="space-y-3">
+                        {% for user_data, url_count, clicks in active_users %}
+                        <div class="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 border border-gray-100">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 bg-gradient-to-r from-primary to-secondary rounded-full flex items-center justify-center text-white font-bold">
+                                    {{ user_data.username[0].upper() }}
+                                </div>
+                                <div>
+                                    <p class="font-semibold text-gray-900">{{ user_data.username }}</p>
+                                    <p class="text-xs text-gray-500">{{ url_count }} URLs created</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xl font-bold text-primary">{{ clicks or 0 }}</p>
+                                <p class="text-xs text-gray-500">clicks</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Growth Indicators -->
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center">
+                    <i class="fas fa-chart-line text-green-500 mr-3"></i>
+                    Weekly Growth Summary
+                </h2>
+                
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="text-center p-6 bg-blue-50 rounded-xl">
+                        <div class="text-5xl font-bold text-blue-600 mb-2">+{{ new_users_week }}</div>
+                        <p class="text-gray-600 font-semibold">New Users</p>
+                        <p class="text-sm text-gray-500 mt-1">Last 7 days</p>
+                    </div>
+                    
+                    <div class="text-center p-6 bg-green-50 rounded-xl">
+                        <div class="text-5xl font-bold text-green-600 mb-2">+{{ new_urls_week }}</div>
+                        <p class="text-gray-600 font-semibold">New URLs</p>
+                        <p class="text-sm text-gray-500 mt-1">Last 7 days</p>
+                    </div>
+                    
+                    <div class="text-center p-6 bg-purple-50 rounded-xl">
+                        <div class="text-5xl font-bold text-purple-600 mb-2">+{{ clicks_this_week }}</div>
+                        <p class="text-gray-600 font-semibold">Clicks Generated</p>
+                        <p class="text-sm text-gray-500 mt-1">Last 7 days</p>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </main>
+</div>
+{% endblock %}

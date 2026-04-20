@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}All Links - Admin Panel{% endblock %}
+
+{% block body %}
+<div x-data="{ sidebarOpen: true, deleteModal: false, deleteId: null, deleteCode: '' }" class="flex h-screen bg-gray-100">
+    
+    <!-- Admin Sidebar -->
+    <aside :class="sidebarOpen ? 'w-64' : 'w-20'" class="bg-gradient-to-b from-red-900 to-gray-900 text-white transition-all duration-300 shadow-2xl">
+        <div class="p-4">
+            <!-- Logo & Toggle -->
+            <div class="flex items-center justify-between mb-8">
+                <div x-show="sidebarOpen" class="flex items-center space-x-2">
+                    <i class="fas fa-user-shield text-2xl text-red-400"></i>
+                    <span class="text-xl font-bold">Admin Panel</span>
+                </div>
+                <button @click="sidebarOpen = !sidebarOpen" class="p-2 rounded-lg hover:bg-red-800">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            
+            <!-- Admin Info -->
+            <div x-show="sidebarOpen" class="bg-red-800/50 rounded-xl p-4 mb-6 border-2 border-red-600">
+                <div class="flex items-center space-x-3">
+                    <div class="w-12 h-12 bg-gradient-to-r from-red-500 to-orange-500 rounded-full flex items-center justify-center text-white font-bold text-lg">
+                        <i class="fas fa-crown"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold">{{ current_user.username }}</p>
+                        <p class="text-sm text-red-300">Administrator</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Navigation Menu -->
+            <nav class="space-y-2">
+                <a href="{{ url_for('admin_dashboard') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-800">
+                    <i class="fas fa-tachometer-alt text-xl w-6"></i>
+                    <span x-show="sidebarOpen" class="font-medium">Overview</span>
+                </a>
+                
+                <a href="{{ url_for('admin_users') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-800">
+                    <i class="fas fa-users text-xl w-6"></i>
+                    <span x-show="sidebarOpen" class="font-medium">Users Management</span>
+                </a>
+                
+                <a href="{{ url_for('admin_all_links') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl bg-red-600 text-white">
+                    <i class="fas fa-link text-xl w-6"></i>
+                    <span x-show="sidebarOpen" class="font-medium">All Links</span>
+                </a>
+                
+                <a href="{{ url_for('admin_analytics') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-800">
+                    <i class="fas fa-chart-bar text-xl w-6"></i>
+                    <span x-show="sidebarOpen" class="font-medium">Analytics</span>
+                </a>
+                
+                <a href="{{ url_for('admin_settings') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-800">
+                    <i class="fas fa-cogs text-xl w-6"></i>
+                    <span x-show="sidebarOpen" class="font-medium">System Settings</span>
+                </a>
+                
+                <hr class="border-red-800 my-4">
+                
+                <a href="{{ url_for('dashboard') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-gray-700">
+                    <i class="fas fa-home text-xl w-6"></i>
+                    <span x-show="sidebarOpen" class="font-medium">User Dashboard</span>
+                </a>
+                
+                <a href="{{ url_for('logout') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-600">
+                    <i class="fas fa-sign-out-alt text-xl w-6"></i>
+                    <span x-show="sidebarOpen" class="font-medium">Logout</span>
+                </a>
+            </nav>
+        </div>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto">
+        <!-- Top Bar -->
+        <header class="bg-white shadow-sm sticky top-0 z-30">
+            <div class="px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900 flex items-center">
+                            <i class="fas fa-link text-red-600 mr-3"></i>
+                            All Short Links
+                        </h1>
+                        <p class="text-gray-600">Manage all shortened URLs across the platform</p>
+                    </div>
+                    <div class="flex items-center space-x-6">
+                        <div class="text-center">
+                            <p class="text-3xl font-bold text-gray-900">{{ total_urls }}</p>
+                            <p class="text-sm text-gray-600">Total Links</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-3xl font-bold text-green-600">{{ total_clicks }}</p>
+                            <p class="text-sm text-gray-600">Total Clicks</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <!-- Content -->
+        <div class="p-6">
+            
+            <!-- Links Table -->
+            {% if urls %}
+            <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gradient-to-r from-red-600 to-orange-600 text-white">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-xs font-semibold uppercase">Short Code</th>
+                                <th class="px-6 py-4 text-left text-xs font-semibold uppercase">Original URL</th>
+                                <th class="px-6 py-4 text-left text-xs font-semibold uppercase">Owner</th>
+                                <th class="px-6 py-4 text-center text-xs font-semibold uppercase">Clicks</th>
+                                <th class="px-6 py-4 text-center text-xs font-semibold uppercase">Created</th>
+                                <th class="px-6 py-4 text-center text-xs font-semibold uppercase">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            {% for url in urls %}
+                            <tr class="hover:bg-gray-50 transition-colors">
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-gradient-to-r from-primary to-secondary rounded-lg flex items-center justify-center">
+                                            <i class="fas fa-link text-white"></i>
+                                        </div>
+                                        <div>
+                                            <a href="{{ request.host_url }}{{ url.short_code }}" 
+                                               target="_blank"
+                                               class="text-primary font-bold hover:underline">
+                                                {{ url.short_code }}
+                                            </a>
+                                            <p class="text-xs text-gray-500">ID: #{{ url.id }}</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <p class="text-gray-900 truncate max-w-md">{{ url.original_url }}</p>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-xs">
+                                            {{ url.owner.username[0].upper() }}
+                                        </div>
+                                        <div>
+                                            <p class="font-semibold text-gray-900">{{ url.owner.username }}</p>
+                                            {% if url.owner.is_admin %}
+                                            <span class="text-xs text-red-600">
+                                                <i class="fas fa-crown mr-1"></i>Admin
+                                            </span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    <div class="inline-flex items-center space-x-2 bg-green-100 text-green-800 px-4 py-2 rounded-full font-bold">
+                                        <i class="fas fa-mouse-pointer"></i>
+                                        <span>{{ url.clicks }}</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-center text-sm text-gray-600">
+                                    {{ url.created_at.strftime('%b %d, %Y') }}
+                                    <br>
+                                    <span class="text-xs text-gray-400">{{ url.created_at.strftime('%I:%M %p') }}</span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center justify-center space-x-2">
+                                        <a href="{{ url_for('stats', short_code=url.short_code) }}" 
+                                           class="bg-blue-100 text-blue-600 px-4 py-2 rounded-lg font-medium hover:bg-blue-200">
+                                            <i class="fas fa-chart-bar mr-1"></i>View
+                                        </a>
+                                        <button @click="deleteModal = true; deleteId = {{ url.id }}; deleteCode = '{{ url.short_code }}'" 
+                                                class="bg-red-100 text-red-600 px-4 py-2 rounded-lg font-medium hover:bg-red-200">
+                                            <i class="fas fa-trash mr-1"></i>Delete
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% else %}
+            <!-- Empty State -->
+            <div class="bg-white rounded-2xl shadow-lg p-12 text-center">
+                <div class="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-link text-5xl text-gray-400"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-2">No Links Found</h3>
+                <p class="text-gray-600">The platform has no shortened URLs yet.</p>
+            </div>
+            {% endif %}
+            
+        </div>
+    </main>
+    
+    <!-- Delete Confirmation Modal -->
+    <div x-show="deleteModal" 
+         x-cloak
+         class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+         @click.self="deleteModal = false">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4"
+             @click.stop>
+            <div class="text-center">
+                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-exclamation-triangle text-3xl text-red-600"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-2">Delete Link?</h3>
+                <p class="text-gray-600 mb-2">Are you sure you want to delete:</p>
+                <p class="text-lg font-bold text-red-600 mb-4" x-text="deleteCode"></p>
+                <p class="text-sm text-gray-500 mb-6">This action cannot be undone. All click data will be lost.</p>
+                
+                <div class="flex gap-4">
+                    <button @click="deleteModal = false" 
+                            class="flex-1 bg-gray-200 text-gray-800 px-6 py-3 rounded-xl font-bold hover:bg-gray-300">
+                        Cancel
+                    </button>
+                    <form :action="'/admin/delete-link/' + deleteId" method="POST" class="flex-1">
+                        <button type="submit" 
+                                class="w-full bg-red-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-red-700">
+                            <i class="fas fa-trash mr-2"></i>Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    [x-cloak] { display: none !important; }
+</style>
+{% endblock %}

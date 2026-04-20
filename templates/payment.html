@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Payment - ShortURL Pro{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-gradient-to-br from-primary via-purple-600 to-secondary flex items-center justify-center px-4 py-12">
+    <div class="max-w-md w-full">
+        <!-- Payment Card -->
+        <div class="bg-white rounded-2xl shadow-2xl p-8">
+            <div class="text-center mb-6">
+                <div class="w-20 h-20 bg-gradient-to-r from-primary to-secondary rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-credit-card text-4xl text-white"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-900 mb-2">Complete Payment</h2>
+                <p class="text-gray-600">Subscribe to {{ plan|upper }} plan</p>
+            </div>
+            
+            <!-- Plan Details -->
+            <div class="bg-gray-50 rounded-xl p-6 mb-6">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-gray-600">Plan</span>
+                    <span class="font-bold text-gray-900 text-xl">{{ plan|upper }}</span>
+                </div>
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-gray-600">Billing</span>
+                    <span class="font-semibold text-gray-900">{{ duration|capitalize }}</span>
+                </div>
+                <div class="flex items-center justify-between pt-4 border-t-2 border-gray-200">
+                    <span class="text-lg font-semibold text-gray-900">Total Amount</span>
+                    <span class="text-3xl font-bold text-primary">₦{{ "{:,}".format(amount) }}</span>
+                </div>
+            </div>
+            
+            <!-- Paystack Button -->
+            <button id="paystack-button" class="w-full bg-gradient-to-r from-primary to-secondary text-white py-4 rounded-xl font-bold text-lg hover:shadow-xl transform hover:-translate-y-1 transition-all">
+                <i class="fas fa-lock mr-2"></i>Pay Now
+            </button>
+            
+            <div class="text-center mt-6">
+                <p class="text-sm text-gray-500">
+                    <i class="fas fa-shield-alt mr-1"></i>
+                    Secured by Paystack
+                </p>
+            </div>
+            
+            <a href="{{ url_for('pricing') }}" class="block text-center text-gray-600 hover:text-primary mt-4 font-medium">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Pricing
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Paystack Inline JS -->
+<script src="https://js.paystack.co/v1/inline.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const payButton = document.getElementById('paystack-button');
+        
+        payButton.addEventListener('click', function() {
+            var handler = PaystackPop.setup({
+                key: '{{ paystack_public_key }}',
+                email: '{{ email }}',
+                amount: {{ amount * 100 }},
+                currency: 'NGN',
+                ref: '{{ reference }}',
+                metadata: {
+                    custom_fields: [
+                        {
+                            display_name: "Plan",
+                            variable_name: "plan",
+                            value: '{{ plan }}'
+                        },
+                        {
+                            display_name: "Duration",
+                            variable_name: "duration",
+                            value: '{{ duration }}'
+                        }
+                    ]
+                },
+                callback: function(response) {
+                    // Payment successful
+                    console.log('Payment successful:', response);
+                    window.location.href = '/payment/verify/' + response.reference;
+                },
+                onClose: function() {
+                    console.log('Payment popup closed');
+                }
+            });
+            
+            handler.openIframe();
+        });
+    });
+</script>
+{% endblock %}

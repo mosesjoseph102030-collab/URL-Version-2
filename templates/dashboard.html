@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - ShortURL Pro{% endblock %}
+
+{% block body %}
+<div x-data="{ sidebarOpen: true }" class="flex h-screen bg-gray-100">
+    
+    <!-- Sidebar -->
+    <aside :class="sidebarOpen ? 'w-64' : 'w-20'" class="bg-gradient-to-b from-gray-900 to-gray-800 text-white transition-all duration-300 shadow-2xl">
+        <div class="p-4">
+            <!-- Logo & Toggle -->
+            <div class="flex items-center justify-between mb-8">
+                <div x-show="sidebarOpen" class="flex items-center space-x-2">
+                    <i class="fas fa-link text-2xl text-primary"></i>
+                    <span class="text-xl font-bold">ShortURL Pro</span>
+                </div>
+                <button @click="sidebarOpen = !sidebarOpen" class="p-2 rounded-lg hover:bg-gray-700">
+                    <i :class="sidebarOpen ? 'fa-bars' : 'fa-bars'" class="fas"></i>
+                </button>
+            </div>
+            
+            <!-- User Info -->
+            <div x-show="sidebarOpen" class="bg-gray-700/50 rounded-xl p-4 mb-6">
+                <div class="flex items-center space-x-3">
+                    <div class="w-12 h-12 bg-gradient-to-r from-primary to-secondary rounded-full flex items-center justify-center text-white font-bold text-lg">
+                        {{ current_user.username[0].upper() }}
+                    </div>
+                    <div>
+                        <p class="font-semibold">{{ current_user.username }}</p>
+                        <p class="text-sm text-gray-400">{{ current_user.email }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Navigation Menu -->
+            
+<nav class="space-y-2">
+    <a href="{{ url_for('dashboard') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl bg-primary text-white">
+        <i class="fas fa-chart-line text-xl w-6"></i>
+        <span x-show="sidebarOpen" class="font-medium">Dashboard</span>
+    </a>
+    
+    <a href="{{ url_for('my_links') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-gray-700">
+        <i class="fas fa-link text-xl w-6"></i>
+        <span x-show="sidebarOpen" class="font-medium">My Links</span>
+    </a>
+    
+    {% if current_user.subscription_plan in ['business', 'enterprise'] %}
+    <a href="{{ url_for('domains') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-gray-700">
+        <i class="fas fa-globe text-xl w-6"></i>
+        <span x-show="sidebarOpen" class="font-medium">Custom Domains</span>
+    </a>
+    {% else %}
+<a href="{{ url_for('pricing') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-gray-700 opacity-60">
+    <i class="fas fa-crown text-xl w-6 text-yellow-400"></i>
+    <span x-show="sidebarOpen" class="font-medium text-gray-400">Custom Domains</span>
+</a>
+    {% endif %}
+
+    <!-- BIO PAGES -->
+{% if current_user.subscription_plan in ['premium', 'business'] %}
+<a href="{{ url_for('bio_pages') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-gray-700">
+    <i class="fas fa-id-card text-xl w-6"></i>
+    <span x-show="sidebarOpen" class="font-medium">Bio Pages</span>
+</a>
+{% else %}
+<a href="{{ url_for('pricing') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-gray-700 opacity-60">
+    <i class="fas fa-crown text-xl w-6 text-yellow-400"></i>
+    <span x-show="sidebarOpen" class="font-medium text-gray-400">Bio Pages</span>
+</a>
+{% endif %}
+    
+    {% if current_user.is_admin %}
+    <a href="{{ url_for('admin_dashboard') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-gray-700 border-2 border-red-500">
+        <i class="fas fa-user-shield text-xl w-6 text-red-400"></i>
+        <span x-show="sidebarOpen" class="font-medium text-red-400">Admin Panel</span>
+    </a>
+    {% endif %}
+    
+    <a href="{{ url_for('settings') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-gray-700">
+        <i class="fas fa-cog text-xl w-6"></i>
+        <span x-show="sidebarOpen" class="font-medium">Settings</span>
+    </a>
+    
+    <hr class="border-gray-700 my-4">
+    
+    <a href="{{ url_for('logout') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-600">
+        <i class="fas fa-sign-out-alt text-xl w-6"></i>
+        <span x-show="sidebarOpen" class="font-medium">Logout</span>
+    </a>
+</nav>
+   </div>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto">
+        <!-- Top Bar -->
+        <header class="bg-white shadow-sm sticky top-0 z-30">
+    <div class="px-6 py-4 flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
+            <p class="text-gray-600">Welcome back, {{ current_user.username }}!</p>
+        </div>
+        
+        <div class="flex items-center space-x-3" x-data="{ notifOpen: false }">
+            <!-- Dark Mode Toggle -->
+            <button onclick="toggleTheme()" id="theme-toggle" class="p-2 rounded-lg hover:bg-gray-100">
+                <i id="theme-icon" class="fas fa-moon text-gray-600 text-xl"></i>
+            </button>
+            
+            <!-- Notifications -->
+            <div class="relative">
+                <button @click="notifOpen = !notifOpen" class="relative p-2 rounded-lg hover:bg-gray-100">
+                    <i class="fas fa-bell text-gray-600 text-xl"></i>
+                    <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                </button>
+                
+                <div x-show="notifOpen" 
+                     @click.away="notifOpen = false"
+                     x-cloak
+                     class="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-gray-200 z-50">
+                    <div class="px-4 py-3 border-b">
+                        <h3 class="font-bold">Notifications</h3>
+                    </div>
+                    <div class="max-h-96 overflow-y-auto">
+                        <div class="px-4 py-3 hover:bg-gray-50">
+                            <p class="text-sm font-semibold">Welcome to ShortURL Pro!</p>
+                            <p class="text-xs text-gray-600">Your account is ready</p>
+                        </div>
+                        {% if current_user.subscription_plan == 'free' %}
+                        <div class="px-4 py-3 hover:bg-gray-50">
+                            <p class="text-sm font-semibold">🎉 Upgrade Available</p>
+                            <a href="{{ url_for('pricing') }}" class="text-xs text-primary">View Plans →</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+        
+        <!-- Dashboard Content -->
+        <div class="p-6 space-y-6">
+            
+            <!-- Stats Cards -->
+            <div class="grid md:grid-cols-4 gap-6">
+                <!-- Total URLs -->
+                <div class="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transform hover:-translate-y-1">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-link text-2xl text-blue-600"></i>
+                        </div>
+                        <span class="text-sm text-green-600 font-semibold">
+                            <i class="fas fa-arrow-up mr-1"></i>12%
+                        </span>
+                    </div>
+                    <h3 class="text-3xl font-bold text-gray-900">{{ total_urls }}</h3>
+                    <p class="text-gray-600 text-sm mt-1">Total URLs</p>
+                </div>
+                
+                <!-- Total Clicks -->
+                <div class="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transform hover:-translate-y-1">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-mouse-pointer text-2xl text-green-600"></i>
+                        </div>
+                        <span class="text-sm text-green-600 font-semibold">
+                            <i class="fas fa-arrow-up mr-1"></i>24%
+                        </span>
+                    </div>
+                    <h3 class="text-3xl font-bold text-gray-900">{{ total_clicks }}</h3>
+                    <p class="text-gray-600 text-sm mt-1">Total Clicks</p>
+                </div>
+                
+                <!-- Avg Clicks -->
+                <div class="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transform hover:-translate-y-1">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-chart-line text-2xl text-purple-600"></i>
+                        </div>
+                        <span class="text-sm text-green-600 font-semibold">
+                            <i class="fas fa-arrow-up mr-1"></i>8%
+                        </span>
+                    </div>
+                    <h3 class="text-3xl font-bold text-gray-900">
+                        {% if total_urls > 0 %}{{ (total_clicks / total_urls)|round|int }}{% else %}0{% endif %}
+                    </h3>
+                    <p class="text-gray-600 text-sm mt-1">Avg Clicks/URL</p>
+                </div>
+                
+                <!-- Top Link -->
+                <div class="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transform hover:-translate-y-1">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-fire text-2xl text-orange-600"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-3xl font-bold text-gray-900">
+                        {% if top_url %}{{ top_url.clicks }}{% else %}0{% endif %}
+                    </h3>
+                    <p class="text-gray-600 text-sm mt-1">Top Link Clicks</p>
+                </div>
+            </div>
+            
+            <!-- Quick Shorten Form -->
+            <!-- Create Short Link -->
+<div class="bg-white rounded-2xl shadow-lg p-6">
+    <h2 class="text-xl font-bold text-gray-900 mb-6">Create Short Link</h2>
+    
+    <form method="POST" action="{{ url_for('shorten') }}" class="space-y-4">
+        <!-- Original URL -->
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">Enter URL to shorten</label>
+            <input type="url" 
+                   name="url" 
+                   class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:outline-none" 
+                   placeholder="https://example.com/very-long-url"
+                   required>
+        </div>
+        
+        <!-- Custom Code -->
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                Custom Code (Optional)
+                {% if current_user.subscription_plan == 'free' %}
+                <span class="text-xs text-orange-600">
+                    <i class="fas fa-crown"></i> PRO
+                </span>
+                {% endif %}
+            </label>
+            <input type="text" 
+                   name="custom_code" 
+                   class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:outline-none" 
+                   placeholder="my-custom-link"
+                   {% if current_user.subscription_plan == 'free' %}disabled{% endif %}>
+        </div>
+        
+        <!-- PRO FEATURES -->
+        {% if current_user.subscription_plan in ['pro', 'premium', 'business'] %}
+        <div class="bg-blue-50 border-2 border-blue-200 rounded-xl p-4">
+            <p class="font-semibold text-blue-900 mb-3">
+                <i class="fas fa-crown text-yellow-500 mr-2"></i>
+                PRO Features
+            </p>
+            
+            <div class="grid md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-calendar-times mr-1"></i>
+                        Expiry Date (Optional)
+                    </label>
+                    <input type="date" 
+                           name="expires_at" 
+                           class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:outline-none">
+                    <p class="text-xs text-gray-500 mt-1">Link expires after this date</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-mouse-pointer mr-1"></i>
+                        Max Clicks (Optional)
+                    </label>
+                    <input type="number" 
+                           name="max_clicks" 
+                           class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:outline-none"
+                           placeholder="100"
+                           min="1">
+                    <p class="text-xs text-gray-500 mt-1">Link expires after X clicks</p>
+                </div>
+            </div>
+{% if current_user.subscription_plan in ['premium', 'business'] %}
+<div class="col-span-2 mt-4 pt-4 border-t-2 border-blue-300">
+    <p class="font-semibold text-blue-900 mb-3">
+        <i class="fas fa-chart-pie text-purple-500 mr-2"></i>
+        Pixel Tracking (Premium)
+    </p>
+    
+    <div class="grid md:grid-cols-2 gap-4">
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                <i class="fab fa-facebook mr-1"></i>
+                Facebook Pixel ID
+            </label>
+            <input type="text" 
+                   name="facebook_pixel" 
+                   class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:outline-none"
+                   placeholder="123456789012345">
+            <p class="text-xs text-gray-500 mt-1">Optional - Track conversions</p>
+        </div>
+
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                <i class="fab fa-google mr-1"></i>
+                Google Analytics ID
+            </label>
+            <input type="text" 
+                   name="google_analytics" 
+                   class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:outline-none"
+                   placeholder="G-XXXXXXXXXX">
+            <p class="text-xs text-gray-500 mt-1">Optional - Track analytics</p>
+        </div>
+    </div>
+</div>
+ {% endif %}
+</div>
+    {% else %}
+        <div class="bg-orange-50 border-2 border-orange-200 rounded-xl p-4 text-center">
+            <i class="fas fa-crown text-yellow-500 text-3xl mb-2"></i>
+            <p class="font-semibold text-gray-900 mb-1">Unlock Link Expiration</p>
+            <p class="text-sm text-gray-600 mb-3">Set expiry dates & click limits with PRO</p>
+            <a href="{{ url_for('pricing') }}" class="bg-gradient-to-r from-primary to-secondary text-white px-6 py-2 rounded-lg font-bold inline-block hover:shadow-lg">
+                Upgrade Now
+            </a>
+        </div>
+    {% endif %}
+        
+        <button type="submit" class="w-full bg-gradient-to-r from-primary to-secondary text-white py-3 rounded-xl font-bold hover:shadow-lg">
+            <i class="fas fa-link mr-2"></i>Create Short Link
+        </button>
+    </form>
+</div>
+            
+            <!-- Recent Links -->
+<div class="bg-white rounded-2xl shadow-lg p-6 overflow-hidden">
+    <h2 class="text-xl font-bold text-gray-900 mb-6">Recent Links</h2>
+    
+    {% if recent_urls %}
+    <div class="space-y-4">
+        {% for url in recent_urls %}
+        <div class="flex items-center justify-between p-4 rounded-xl border-2 border-gray-100 hover:border-primary transition-colors">
+            <div class="flex items-center space-x-3 flex-1">
+                <div class="w-10 h-10 bg-gradient-to-r from-primary to-secondary rounded-lg flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-link text-white"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <a href="{{ request.host_url }}{{ url.short_code }}" 
+                       target="_blank"
+                       class="text-primary font-bold hover:underline break-all">
+                        {{ url.short_code }}
+                    </a>
+                    <p class="text-xs text-gray-500 truncate break-all">{{ url.original_url }}</p>
+                    
+                    <!-- Expiration Status -->
+                    {% if url.is_expired() %}
+                    <span class="inline-block bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs font-bold mt-1">
+                        <i class="fas fa-times-circle mr-1"></i>Expired
+                    </span>
+                    {% elif url.expires_at or url.max_clicks %}
+                    <div class="mt-1 flex gap-2 flex-wrap">
+                        {% if url.expires_at %}
+                        <span class="inline-block bg-orange-100 text-orange-800 px-2 py-1 rounded-full text-xs font-bold">
+                            <i class="fas fa-calendar mr-1"></i>Expires {{ url.expires_at.strftime('%b %d') }}
+                        </span>
+                        {% endif %}
+                        {% if url.max_clicks %}
+                        <span class="inline-block bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-bold">
+                            <i class="fas fa-mouse-pointer mr-1"></i>{{ url.clicks }}/{{ url.max_clicks }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="text-right ml-4 flex-shrink-0">
+                <p class="text-2xl font-bold text-gray-900">{{ url.clicks }}</p>
+                <p class="text-xs text-gray-500">clicks</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <a href="{{ url_for('my_links') }}" class="block text-center text-primary font-semibold mt-4 hover:underline">
+        View All Links →
+    </a>
+    {% else %}
+    <div class="text-center py-8">
+        <i class="fas fa-link text-5xl text-gray-300 mb-3"></i>
+        <p class="text-gray-500">No links created yet</p>
+    </div>
+    {% endif %}
+</div>  
+<!-- ADD THIS SECTION -->
+{% if current_user.subscription_plan == 'free' %}
+<div class="bg-gradient-to-r from-orange-500 to-red-600 rounded-2xl shadow-lg p-6 text-white text-center">
+    <h3 class="text-2xl font-bold mb-2">
+        <i class="fas fa-crown mr-2"></i>Upgrade to Unlock Premium Features!
+    </h3>
+    <p class="mb-4">Unlimited links, custom domains, analytics & more!</p>
+    <a href="{{ url_for('pricing') }}" class="bg-white text-orange-600 px-8 py-3 rounded-xl font-bold hover:shadow-xl inline-block">
+        View Plans
+    </a>
+</div>
+{% endif %}
+        </div>
+    </main>
+</div>
+{% endblock %}

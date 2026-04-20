@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+
+{% block title %}Custom Domains - ShortURL Pro{% endblock %}
+
+{% block body %}
+<div x-data="{ sidebarOpen: true, addModal: false, deleteModal: false, deleteId: null, deleteName: '' }" class="flex h-screen bg-gray-100">
+    
+    <!-- Sidebar (Same as dashboard) -->
+    <aside :class="sidebarOpen ? 'w-64' : 'w-20'" class="bg-gradient-to-b from-gray-900 to-gray-800 text-white transition-all duration-300 shadow-2xl">
+        <div class="p-4">
+            <div class="flex items-center justify-between mb-8">
+                <div x-show="sidebarOpen" class="flex items-center space-x-2">
+                    <i class="fas fa-link text-2xl text-primary"></i>
+                    <span class="text-xl font-bold">ShortURL Pro</span>
+                </div>
+                <button @click="sidebarOpen = !sidebarOpen" class="p-2 rounded-lg hover:bg-gray-700">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            
+            <div x-show="sidebarOpen" class="bg-gray-700/50 rounded-xl p-4 mb-6">
+                <div class="flex items-center space-x-3">
+                    <div class="w-12 h-12 bg-gradient-to-r from-primary to-secondary rounded-full flex items-center justify-center text-white font-bold text-lg">
+                        {{ current_user.username[0].upper() }}
+                    </div>
+                    <div>
+                        <p class="font-semibold">{{ current_user.username }}</p>
+                        <p class="text-sm text-orange-400">{{ current_user.subscription_plan|upper }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <nav class="space-y-2">
+                <a href="{{ url_for('dashboard') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-gray-700">
+                    <i class="fas fa-chart-line text-xl w-6"></i>
+                    <span x-show="sidebarOpen">Dashboard</span>
+                </a>
+                <a href="{{ url_for('my_links') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-gray-700">
+                    <i class="fas fa-link text-xl w-6"></i>
+                    <span x-show="sidebarOpen">My Links</span>
+                </a>
+                <a href="{{ url_for('domains') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl bg-primary text-white">
+                    <i class="fas fa-globe text-xl w-6"></i>
+                    <span x-show="sidebarOpen">Custom Domains</span>
+                </a>
+                <a href="{{ url_for('settings') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-gray-700">
+                    <i class="fas fa-cog text-xl w-6"></i>
+                    <span x-show="sidebarOpen">Settings</span>
+                </a>
+                <hr class="border-gray-700 my-4">
+                <a href="{{ url_for('logout') }}" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-red-600">
+                    <i class="fas fa-sign-out-alt text-xl w-6"></i>
+                    <span x-show="sidebarOpen">Logout</span>
+                </a>
+            </nav>
+        </div>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto">
+        <header class="bg-white shadow-sm sticky top-0 z-30">
+            <div class="px-6 py-4">
+                <h1 class="text-2xl font-bold text-gray-900 flex items-center">
+                    <i class="fas fa-globe text-primary mr-3"></i>
+                    Custom Branded Domains
+                </h1>
+                <p class="text-gray-600">Use your own domain for short links</p>
+            </div>
+        </header>
+        
+        <div class="p-6 space-y-6">
+            
+            <!-- Add Domain Button -->
+            {% if can_add_more %}
+            <div class="bg-gradient-to-r from-primary to-secondary rounded-2xl shadow-lg p-6 text-white">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold mb-2">Add Your Custom Domain</h2>
+                        <p class="text-white/90">Brand your short links with your own domain name</p>
+                    </div>
+                    <button @click="addModal = true" class="bg-white text-primary px-8 py-3 rounded-xl font-bold hover:shadow-xl">
+                        <i class="fas fa-plus mr-2"></i>Add Domain
+                    </button>
+                </div>
+            </div>
+            {% else %}
+            <div class="bg-orange-50 border-2 border-orange-200 rounded-2xl p-6">
+                <p class="text-orange-800 font-semibold">
+                    <i class="fas fa-info-circle mr-2"></i>
+                    You've reached your domain limit ({{ domain_limit }}). Upgrade to Enterprise for unlimited domains.
+                </p>
+            </div>
+            {% endif %}
+            
+            <!-- Domains List -->
+            {% if domains %}
+            <div class="grid gap-6">
+                {% for domain in domains %}
+                <div class="bg-white rounded-2xl shadow-lg p-6 border-2 {% if domain.status == 'active' %}border-green-500{% elif domain.status == 'verified' %}border-blue-500{% else %}border-gray-200{% endif %}">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="flex-1">
+                            <div class="flex items-center space-x-3 mb-2">
+                                <h3 class="text-2xl font-bold text-gray-900">{{ domain.domain_name }}</h3>
+                                
+                                {% if domain.status == 'active' %}
+                                <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-bold">
+                                    <i class="fas fa-check-circle mr-1"></i>Active
+                                </span>
+                                {% elif domain.status == 'verified' %}
+                                <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-bold">
+                                    <i class="fas fa-shield-check mr-1"></i>Verified
+                                </span>
+                                {% else %}
+                                <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-bold">
+                                    <i class="fas fa-clock mr-1"></i>Pending
+                                </span>
+                                {% endif %}
+                            </div>
+                            
+                            <p class="text-sm text-gray-600">
+                                Added {{ domain.created_at.strftime('%B %d, %Y') }}
+                                {% if domain.verified_at %}
+                                • Verified {{ domain.verified_at.strftime('%B %d, %Y') }}
+                                {% endif %}
+                            </p>
+                        </div>
+                        
+                        <div class="flex items-center space-x-2">
+                            {% if domain.status == 'pending' %}
+                            <a href="{{ url_for('verify_domain', domain_id=domain.id) }}" 
+                               class="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700">
+                                <i class="fas fa-sync mr-1"></i>Verify Now
+                            </a>
+                            {% elif domain.status == 'verified' %}
+                            <form method="POST" action="{{ url_for('toggle_domain', domain_id=domain.id) }}" class="inline">
+                                <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700">
+                                    <i class="fas fa-power-off mr-1"></i>Activate
+                                </button>
+                            </form>
+                            {% elif domain.status == 'active' %}
+                            <form method="POST" action="{{ url_for('toggle_domain', domain_id=domain.id) }}" class="inline">
+                                <button type="submit" class="bg-orange-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-orange-700">
+                                    <i class="fas fa-pause mr-1"></i>Deactivate
+                                </button>
+                            </form>
+                            {% endif %}
+                            
+                            <button @click="deleteModal = true; deleteId = {{ domain.id }}; deleteName = '{{ domain.domain_name }}'" 
+                                    class="bg-red-100 text-red-600 px-4 py-2 rounded-lg font-medium hover:bg-red-200">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    {% if domain.status == 'pending' %}
+                    <!-- Verification Instructions -->
+                    <div class="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-4 mt-4">
+                        <p class="font-bold text-gray-900 mb-3">
+                            <i class="fas fa-exclamation-triangle text-yellow-600 mr-2"></i>
+                            Verification Required
+                        </p>
+                        
+                        <p class="text-sm text-gray-700 mb-4">Add this TXT record to your domain's DNS settings:</p>
+                        
+                        <div class="bg-white rounded-lg p-4 border border-gray-300">
+                            <div class="grid grid-cols-3 gap-4 text-sm">
+                                <div>
+                                    <p class="text-gray-600 font-semibold mb-1">Type:</p>
+                                    <p class="font-mono bg-gray-100 px-2 py-1 rounded">TXT</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-600 font-semibold mb-1">Name/Host:</p>
+                                    <p class="font-mono bg-gray-100 px-2 py-1 rounded">@</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-600 font-semibold mb-1">Value:</p>
+                                    <div class="flex items-center space-x-2">
+                                        <p class="font-mono bg-gray-100 px-2 py-1 rounded text-xs break-all">shorturl-verify={{ domain.verification_code }}</p>
+                                        <button onclick="navigator.clipboard.writeText('shorturl-verify={{ domain.verification_code }}')" 
+                                                class="bg-primary text-white px-2 py-1 rounded text-xs hover:bg-secondary">
+                                            <i class="fas fa-copy"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <p class="text-xs text-gray-600 mt-3">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            DNS changes may take up to 24 hours to propagate. Click "Verify Now" after adding the record.
+                        </p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if domain.status in ['verified', 'active'] %}
+                    <!-- Domain Setup Instructions -->
+                    <div class="bg-blue-50 border-2 border-blue-200 rounded-xl p-4 mt-4">
+                        <p class="font-bold text-gray-900 mb-3">
+                            <i class="fas fa-info-circle text-blue-600 mr-2"></i>
+                            DNS Setup (for traffic routing)
+                        </p>
+                        
+                        <p class="text-sm text-gray-700 mb-3">Add these DNS records to route traffic through your domain:</p>
+                        
+                        <div class="bg-white rounded-lg p-3 border border-gray-300 text-sm space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span class="font-semibold">A Record:</span>
+                                <code class="bg-gray-100 px-3 py-1 rounded">@ → Your Server IP</code>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="font-semibold">CNAME Record:</span>
+                                <code class="bg-gray-100 px-3 py-1 rounded">www → {{ domain.domain_name }}</code>
+                            </div>
+                        </div>
+                        
+                        <p class="text-xs text-gray-600 mt-2">
+                            <i class="fas fa-question-circle mr-1"></i>
+                            Contact support for detailed setup instructions and SSL certificate.
+                        </p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <!-- Empty State -->
+            <div class="bg-white rounded-2xl shadow-lg p-12 text-center">
+                <div class="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-globe text-6xl text-gray-400"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-2">No Custom Domains Yet</h3>
+                <p class="text-gray-600 mb-6">Add your first custom domain to start branding your short links!</p>
+                <button @click="addModal = true" class="bg-gradient-to-r from-primary to-secondary text-white px-8 py-3 rounded-xl font-bold hover:shadow-lg">
+                    <i class="fas fa-plus mr-2"></i>Add Your First Domain
+                </button>
+            </div>
+            {% endif %}
+            
+        </div>
+    </main>
+    
+    <!-- Add Domain Modal -->
+    <div x-show="addModal" 
+         x-cloak
+         class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+         @click.self="addModal = false">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4"
+             @click.stop>
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">Add Custom Domain</h3>
+            
+            <form method="POST" action="{{ url_for('add_domain') }}">
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Domain Name</label>
+                    <input type="text" 
+                           name="domain_name" 
+                           class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:outline-none" 
+                           placeholder="example.com"
+                           required>
+                    <p class="text-xs text-gray-500 mt-2">
+                        Enter your domain without http:// or www
+                    </p>
+                </div>
+                
+                <div class="flex gap-4">
+                    <button type="button" 
+                            @click="addModal = false" 
+                            class="flex-1 bg-gray-200 text-gray-800 px-6 py-3 rounded-xl font-bold hover:bg-gray-300">
+                        Cancel
+                    </button>
+                    <button type="submit" 
+                            class="flex-1 bg-gradient-to-r from-primary to-secondary text-white px-6 py-3 rounded-xl font-bold hover:shadow-lg">
+                        <i class="fas fa-plus mr-2"></i>Add Domain
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Delete Confirmation Modal -->
+    <div x-show="deleteModal" 
+         x-cloak
+         class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+         @click.self="deleteModal = false">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4"
+             @click.stop>
+            <div class="text-center">
+                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-exclamation-triangle text-3xl text-red-600"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-2">Delete Domain?</h3>
+                <p class="text-gray-600 mb-2">Are you sure you want to delete:</p>
+                <p class="text-lg font-bold text-red-600 mb-4" x-text="deleteName"></p>
+                <p class="text-sm text-gray-500 mb-6">This action cannot be undone.</p>
+                
+                <div class="flex gap-4">
+                    <button @click="deleteModal = false" 
+                            class="flex-1 bg-gray-200 text-gray-800 px-6 py-3 rounded-xl font-bold hover:bg-gray-300">
+                        Cancel
+                    </button>
+                    <form :action="'/domains/delete/' + deleteId" method="POST" class="flex-1">
+                        <button type="submit" 
+                                class="w-full bg-red-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-red-700">
+                            <i class="fas fa-trash mr-2"></i>Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    [x-cloak] { display: none !important; }
+</style>
+{% endblock %}
